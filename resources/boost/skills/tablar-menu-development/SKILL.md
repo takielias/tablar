@@ -49,7 +49,7 @@ After the filter pipeline runs:
     \TakiElias\Tablar\Menu\Filters\SearchFilter::class,      // old search items, which no view shows
     \TakiElias\Tablar\Menu\Filters\ActiveFilter::class,      // marks active item
     \TakiElias\Tablar\Menu\Filters\ClassesFilter::class,     // merges class arrays
-    \TakiElias\Tablar\Menu\Filters\LangFilter::class,        // translates `text`, `header`, `label` with lang/{locale}/menu.php only
+    \TakiElias\Tablar\Menu\Filters\LangFilter::class,        // translates `text`, `header`, `label` with the `menu` language files only (the app's, then the package's)
     \TakiElias\Tablar\Menu\Filters\DataFilter::class,        // emits data-* attrs
 ],
 ```
