@@ -89,13 +89,7 @@ For policy checks against a model instance:
 ['text' => 'My Posts', 'route' => 'posts.mine', 'can' => 'viewAny', 'model' => Post::class],
 ```
 
-If you use spatie/laravel-permission, register Gate abilities for each permission name in `AppServiceProvider`:
-
-```php
-Gate::before(fn ($user, $ability) => $user->hasPermissionTo($ability) ?: null);
-```
-
-After that, `'can' => 'edit articles'` in menu config works against spatie permissions.
+With spatie/laravel-permission no extra Gate code is needed: `'can' => 'edit articles'` works by itself once the `User` model uses the `HasRoles` trait.
 
 ### 3. Section header
 
