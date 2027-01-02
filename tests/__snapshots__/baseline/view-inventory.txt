@@ -42,6 +42,7 @@ partials/navbar/condensed-top.blade.php
 partials/navbar/dropdown-item-link.blade.php
 partials/navbar/dropdown-item.blade.php
 partials/navbar/dropend.blade.php
+partials/navbar/label.blade.php
 partials/navbar/multilevel.blade.php
 partials/navbar/overlap-topbar.blade.php
 partials/navbar/search.blade.php

@@ -16,10 +16,7 @@
 
 
             {{ $item['text'] }}
-            {{-- Label (optional) --}}
-            @isset($item['label'])
-                    <span class="badge badge-sm bg-{{ $item['label_color'] ?? 'primary' }} text-uppercase ms-2">{{ $item['label'] }}</span>
-            @endisset
+            @include('tablar::partials.navbar.label')
         </a>
         <div class="dropdown-menu">
             @each('tablar::partials.navbar.dropend', $item['submenu'], 'item')

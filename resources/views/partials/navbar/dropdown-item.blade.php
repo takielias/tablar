@@ -27,6 +27,7 @@
             <span class="nav-link-title">
                         {{ $item['text'] }}
                     </span>
+            @include('tablar::partials.navbar.label')
         </a>
         @if(in_array(config('tablar.layout'), array(
             'fluid-vertical',
