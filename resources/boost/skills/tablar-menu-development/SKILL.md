@@ -27,7 +27,7 @@ Every menu item is an associative array. Every field is optional unless noted. A
 | `submenu` | array | Nested item array. Each child follows the same schema. |
 | `header` | bool | Renders as a non-clickable section header. Use with `text`. |
 | `id` | string | DOM id on the rendered `<li>` (or trigger). |
-| `class` | string | Extra CSS classes on the menu item. |
+| `classes` | string | Extra CSS classes on the menu item. |
 | `submenu_class` | string | Classes on the submenu wrapper. |
 | `target` | string | `_blank` etc. Renders as `target` attr. |
 | `label` | string | Badge label (e.g. `New`). |
@@ -56,7 +56,7 @@ After the filter pipeline runs:
 ],
 ```
 
-Custom filters: implement `TakiElias\Tablar\Menu\Filters\FilterInterface` (single method `transform(array $item): array`) and append to the array.
+Custom filters: implement `TakiElias\Tablar\Menu\Filters\FilterInterface` (single method `transform($item)`, returns the item) and append to the array.
 
 ## Recipes
 
@@ -109,34 +109,30 @@ Headers are not clickable and have no `href`.
 ### 5. Route with parameters
 
 ```php
-['text' => 'Edit User', 'route' => ['users.edit', ['user' => auth()->id()]]],
+['text' => 'Privacy', 'route' => ['pages.show', ['page' => 'privacy']]],
 ```
 
-`HrefFilter` unpacks the array as `[$name, $params]` and calls `route($name, $params)`.
+`HrefFilter` unpacks the array as `[$name, $params]` and calls `route($name, $params)`. Don't call `auth()` in `config/tablar.php`, it stops the app. For links that depend on the user, use recipe 6.
 
-### 6. Dynamic menu (runtime override)
+### 6. Dynamic menu (database or current user)
 
-In `App\Providers\AppServiceProvider::boot()`:
+In `App\Providers\AppServiceProvider::boot()`, listen for `TakiElias\Tablar\Events\BuildingMenu`. It fires when the menu is rendered, so the user is known:
 
 ```php
-public function boot(): void
-{
-    config(['tablar.menu' => $this->buildMenu()]);
-}
+Event::listen(function (BuildingMenu $event) {
+    $event->menu->add(...MenuItem::orderBy('position')->get()->map(fn ($m) => [
+        'text' => $m->name, 'route' => $m->route, 'icon' => $m->icon,
+    ]));
 
-protected function buildMenu(): array
-{
-    return Cache::remember('tablar.menu.'.auth()->id(), 60, function () {
-        $base = config('tablar.menu', []);
-        $extra = MenuItem::orderBy('position')->get()->map(fn ($m) => [
-            'text' => $m->name, 'route' => $m->route, 'icon' => $m->icon,
-        ])->all();
-        return array_merge($base, $extra);
-    });
-}
+    if (auth()->check()) {
+        $event->menu->add(['text' => 'Edit User', 'route' => ['users.edit', ['user' => auth()->id()]]]);
+    }
+});
 ```
 
-Filter pipeline still runs over the merged config — gate/href/active filters all apply to dynamic items.
+Don't set `config('tablar.menu')` in `boot()`: the user is not known there yet, and `config:cache` saves the items so they show twice.
+
+The items come after the ones in the config, and the gate/href/active filters apply to them too.
 
 ## Special widget items
 
@@ -165,9 +161,9 @@ Example:
 
 - **`'route'` value is a URL, not a route name** — `HrefFilter` will throw `RouteNotFoundException`. Either fix the value OR switch the key to `'url'`.
 - **Menu item with both `url` and `route`** — `HrefFilter` returns `url` first; `route` is silently ignored. Keep one.
-- **Empty `submenu` array shows parent as a clickable item** — clear the key entirely or guard with a runtime check before assigning.
-- **`can` ignored** — `GateFilter` requires `config('tablar.filters')` to include it. If the filter array was overridden (e.g. by a published config from an older version), restore it via `php artisan tablar:export-config --force`.
-- **Icon classes silent fail** — Tabler icon font must be loaded (`tablar:install` + `npm run build`). Verify `<link rel="stylesheet" href="...tabler-icons.css">` is in the `<head>` after build.
+- **Empty `submenu` array shows a dropdown that opens an empty box** — clear the key entirely or guard with a runtime check before assigning.
+- **`can` ignored** — `GateFilter` requires `config('tablar.filters')` to include it. If the filter array was overridden (e.g. by a published config from an older version), add it back, or run `php artisan tablar:export-config`, which overwrites your config file.
+- **Icon classes silent fail** — Tabler icon font must be loaded (`tablar:install` + `npm run build`). The icons are part of the built `public/build/assets/app-*.css`, so check that the page loads that file.
 
 ## Configuration reference
 
