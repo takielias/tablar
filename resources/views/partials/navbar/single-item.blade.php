@@ -1,4 +1,4 @@
-<a class="dropdown-item {{ $item['class'] }}" href="{{ $item['href']??'' }}">
+<a class="dropdown-item {{ $item['class'] }}" href="{{ $item['href']??'' }}" @isset($item['target']) target="{{ $item['target'] }}" @endisset>
     @if(isset($item['icon']))
         <span class="nav-link-icon d-md-none d-lg-inline-block">
                         <!-- Download SVG icon from http://tabler-icons.io/i/package -->
@@ -8,4 +8,5 @@
         </span>
     @endif
     {{ $item['text']??'' }}
+    @include('tablar::partials.navbar.label')
 </a>

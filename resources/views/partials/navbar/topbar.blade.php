@@ -4,7 +4,7 @@
         <div class="navbar navbar-light">
             <div class="container-xl">
                 <ul class="navbar-nav">
-                    @each('tablar::partials.navbar.dropdown-item', $tablar->menu('sidebar'), 'item')
+                    @each('tablar::partials.navbar.dropdown-item', TakiElias\Tablar\Helpers\MenuItemHelper::withoutEmptyHeaders($tablar->menu('sidebar')), 'item')
                 </ul>
                 {{-- @include('tablar::partials.navbar.search') --}}
             </div>

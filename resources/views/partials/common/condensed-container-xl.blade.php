@@ -18,7 +18,7 @@
     <div class="collapse navbar-collapse" id="navbar-menu">
         <div class="d-flex flex-column flex-md-row flex-fill align-items-stretch align-items-md-center">
             <ul class="navbar-nav">
-                @each('tablar::partials.navbar.dropdown-item', $tablar->menu('sidebar'), 'item')
+                @each('tablar::partials.navbar.dropdown-item', TakiElias\Tablar\Helpers\MenuItemHelper::withoutEmptyHeaders($tablar->menu('sidebar')), 'item')
             </ul>
         </div>
     </div>
