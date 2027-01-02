@@ -1,6 +1,6 @@
 ---
 name: tablar-menu-development
-description: Author tablar sidebar/top menus via config/tablar.php — full item schema (text, url/route, icon, submenu, can, label, type), filter pipeline (GateFilter, HrefFilter, ActiveFilter, etc.), permission gating with Laravel Gate, special widget items (search, darkmode, fullscreen, notification), dynamic runtime menus.
+description: Author tablar sidebar/top menus via config/tablar.php — full item schema (text, url/route, icon, submenu, can, header, label), filter pipeline (GateFilter, HrefFilter, ActiveFilter, etc.), permission gating with Laravel Gate, section headers, badges, dynamic runtime menus.
 ---
 
 # Tablar — Menu
@@ -11,7 +11,7 @@ description: Author tablar sidebar/top menus via config/tablar.php — full item
 - Adding nested submenus.
 - Conditionally hiding items by Laravel Gate ability.
 - Building runtime-driven menus (database-backed).
-- Adding badges, search widgets, theme/fullscreen toggles, or notifications to the navbar.
+- Adding section headers and badges.
 
 ## Item schema
 
@@ -25,16 +25,14 @@ Every menu item is an associative array. Every field is optional unless noted. A
 | `icon` | string | Tabler icon class, e.g. `ti ti-home`. |
 | `icon_color` | string | Tabler color suffix; renders as `text-{color}`. |
 | `submenu` | array | Nested item array. Each child follows the same schema. |
-| `header` | bool | Renders as a non-clickable section header. Use with `text`. |
-| `id` | string | DOM id on the rendered `<li>` (or trigger). |
+| `header` | string OR `true` | Section header that can't be clicked, at any level. With `true` it shows `text`. See recipe 3. |
+| `id` | string | DOM id on the rendered `<li>` or header. Not on links inside a submenu. |
 | `classes` | string | Extra CSS classes on the menu item. |
-| `submenu_class` | string | Classes on the submenu wrapper. |
-| `target` | string | `_blank` etc. Renders as `target` attr. |
-| `label` | string | Badge label (e.g. `New`). |
-| `label_color` | string | Badge color suffix; renders as `bg-{color}`. |
+| `target` | string | `_blank` etc. Renders as `target` attr, at any level. |
+| `label` | string | Badge beside the text (e.g. `New`), at any level. |
+| `label_color` | string | Tabler color name, e.g. `green`. Default `primary`. The text color follows. |
 | `can` | string OR string[] | Laravel Gate ability/abilities. `GateFilter` calls `Gate::any($can, $model)`. Item filtered out if denied. |
 | `model` | mixed | Extra arg passed to `Gate::any()` — typically a model instance for policy checks. |
-| `type` | string | Special widget item. Values: `'navbar-search'`, `'fullscreen-widget'`, `'darkmode-widget'`, `'navbar-notification'`. See "Special widget items" below. |
 
 After the filter pipeline runs:
 - `href` is added (computed from `url` or `route`).
@@ -48,10 +46,10 @@ After the filter pipeline runs:
 'filters' => [
     \TakiElias\Tablar\Menu\Filters\GateFilter::class,        // applies `can`, sets `restricted`
     \TakiElias\Tablar\Menu\Filters\HrefFilter::class,        // resolves url/route → href
-    \TakiElias\Tablar\Menu\Filters\SearchFilter::class,      // search widgets
+    \TakiElias\Tablar\Menu\Filters\SearchFilter::class,      // old search items, which no view shows
     \TakiElias\Tablar\Menu\Filters\ActiveFilter::class,      // marks active item
     \TakiElias\Tablar\Menu\Filters\ClassesFilter::class,     // merges class arrays
-    \TakiElias\Tablar\Menu\Filters\LangFilter::class,        // translates `text` via __()
+    \TakiElias\Tablar\Menu\Filters\LangFilter::class,        // translates `text`, `header`, `label` with lang/{locale}/menu.php only
     \TakiElias\Tablar\Menu\Filters\DataFilter::class,        // emits data-* attrs
 ],
 ```
@@ -94,11 +92,11 @@ With spatie/laravel-permission no extra Gate code is needed: `'can' => 'edit art
 ### 3. Section header
 
 ```php
-['header' => true, 'text' => 'Application'],
+['header' => 'Application'],
 ['text' => 'Dashboard', 'icon' => 'ti ti-dashboard', 'route' => 'dashboard'],
 ```
 
-Headers are not clickable and have no `href`.
+A header follows `can`, and is left out when no link or submenu is left below it. In layouts with the menu in a bar at the top, first-level headers only show in the phone menu: a wide bar has no room for them. Group items in a `submenu` there, its headers always show.
 
 ### 4. External link
 
@@ -134,29 +132,6 @@ Don't set `config('tablar.menu')` in `boot()`: the user is not known there yet, 
 
 The items come after the ones in the config, and the gate/href/active filters apply to them too.
 
-## Special widget items
-
-Set `'type'` to opt into a non-clickable navbar widget:
-
-| `type` | What renders |
-|---|---|
-| `'navbar-search'` | Custom search widget (also requires `'text'`). |
-| `'fullscreen-widget'` | Toggle button — switches browser fullscreen. |
-| `'darkmode-widget'` | Light/dark theme switcher (writes to `localStorage['tablar.theme']`). |
-| `'navbar-notification'` | Notification dropdown. Requires `id`, `icon`, `type`, plus `url` OR `route`. |
-
-Example:
-
-```php
-'menu_navbar' => [
-    ['type' => 'darkmode-widget'],
-    ['type' => 'fullscreen-widget'],
-    ['id' => 'notifications', 'icon' => 'ti ti-bell', 'type' => 'navbar-notification', 'route' => 'notifications.index'],
-],
-```
-
-(Verify the exact config key your app uses for the navbar slot — defaults vary across published configs.)
-
 ## Common pitfalls
 
 - **`'route'` value is a URL, not a route name** — `HrefFilter` will throw `RouteNotFoundException`. Either fix the value OR switch the key to `'url'`.
@@ -173,8 +148,6 @@ Top-level keys related to menus in `config/tablar.php`:
 'menu'    => [...],         // sidebar / main menu items
 'filters' => [...],         // filter pipeline classes
 ```
-
-Some published configs also expose `'menu_navbar'`, `'menu_topnav'`, `'menu_topnav_right'` — verify against your `config/tablar.php` after `tablar:install`.
 
 ## Related
 
