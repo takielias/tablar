@@ -1,5 +1,7 @@
 @inject('navbarItemHelper', 'TakiElias\Tablar\Helpers\NavbarItemHelper')
-@if ($navbarItemHelper->isSubmenu($item))
+@if ($navbarItemHelper->headerText($item))
+    @include('tablar::partials.navbar.dropdown-header')
+@elseif ($navbarItemHelper->isSubmenu($item))
     <div class="dropend">
         <a class="dropdown-item dropdown-toggle" href=""
            data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button"
@@ -18,7 +20,7 @@
             @include('tablar::partials.navbar.label')
         </a>
         <div class="dropdown-menu">
-            @each('tablar::partials.navbar.multilevel', $item['submenu'], 'item')
+            @each('tablar::partials.navbar.multilevel', $navbarItemHelper->withoutEmptyHeaders($item['submenu']), 'item')
         </div>
     </div>
 @elseif ($navbarItemHelper->isLink($item))

@@ -5,9 +5,12 @@ namespace TakiElias\Tablar\Tests\Feature;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Orchestra\Testbench\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use TakiElias\Tablar\Helpers\MenuItemHelper;
 use TakiElias\Tablar\TablarServiceProvider;
 
 class MenuHeadersAndLabelsTest extends TestCase
@@ -50,6 +53,64 @@ class MenuHeadersAndLabelsTest extends TestCase
         $this->assertStringContainsString('bg-red text-white', $badges[2]->getAttribute('class'));
     }
 
+    #[DataProvider('layouts')]
+    public function test_headers_show_as_text_at_every_level(string $layout): void
+    {
+        $page = $this->page($layout, [
+            'Plain',
+            ['text' => 'Link', 'url' => 'a'],
+            ['header' => 'Named', 'classes' => 'text-red', 'id' => 'named'],
+            ['text' => 'Menu', 'submenu' => [
+                ['header' => true, 'text' => 'Second'],
+                ['text' => 'Menu', 'submenu' => [
+                    ['header' => 'Third'],
+                    ['text' => 'Menu', 'submenu' => [
+                        ['header' => 'Fourth'],
+                        ['text' => 'Link', 'url' => 'b'],
+                    ]],
+                ]],
+            ]],
+        ]);
+
+        $top = $page->query('//li[contains(@class, "subheader")]');
+
+        $this->assertSame(['Plain', 'Named'], $this->texts($top));
+        $this->assertSame('named', $top[1]->getAttribute('id'));
+        $this->assertStringContainsString('text-red', $top[1]->getAttribute('class'));
+        $this->assertSame(['Second', 'Third', 'Fourth'], $this->texts($page->query('//div[contains(@class, "dropdown-header")]')));
+
+        foreach ($top as $header) {
+            $this->assertSame(in_array($layout, self::BARS), str_contains($header->getAttribute('class'), 'd-md-none'));
+        }
+    }
+
+    public function test_a_header_follows_can_and_goes_when_nothing_is_left_below_it(): void
+    {
+        Gate::define('yes', fn () => true);
+        Gate::define('no', fn () => false);
+        $this->actingAs(new User);
+
+        $page = $this->page('vertical', [
+            ['header' => 'Shown', 'can' => 'yes'],
+            ['text' => 'Link', 'url' => 'a'],
+            ['header' => 'Denied', 'can' => 'no'],
+            ['text' => 'Link', 'url' => 'b'],
+            ['header' => 'Nothing below'],
+            ['text' => 'Link', 'url' => 'c', 'can' => 'no'],
+            ['header' => 'Also shown'],
+            ['text' => 'Menu', 'submenu' => [
+                ['header' => 'Nothing below'],
+                ['text' => 'Link', 'url' => 'd', 'can' => 'no'],
+                ['header' => 'Inside'],
+                ['text' => 'Link', 'url' => 'e'],
+            ]],
+            ['header' => 'Last'],
+        ]);
+
+        $this->assertSame(['Shown', 'Also shown'], $this->texts($page->query('//li[contains(@class, "subheader")]')));
+        $this->assertSame(['Inside'], $this->texts($page->query('//div[contains(@class, "dropdown-header")]')));
+    }
+
     public function test_target_works_inside_a_submenu(): void
     {
         $page = $this->page('vertical', [
@@ -64,6 +125,15 @@ class MenuHeadersAndLabelsTest extends TestCase
 
         $this->assertSame('_blank', $menuLinks[0]->getAttribute('target'));
         $this->assertFalse($menuLinks[1]->hasAttribute('target'));
+    }
+
+    public function test_header_text(): void
+    {
+        $this->assertSame('A', MenuItemHelper::headerText('A'));
+        $this->assertSame('A', MenuItemHelper::headerText(['header' => 'A']));
+        $this->assertSame('A', MenuItemHelper::headerText(['header' => true, 'text' => 'A']));
+        $this->assertNull(MenuItemHelper::headerText(['header' => true]));
+        $this->assertNull(MenuItemHelper::headerText(['text' => 'A', 'url' => '/']));
     }
 
     private function page(string $layout, array $menu): DOMXPath

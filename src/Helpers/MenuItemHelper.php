@@ -21,6 +21,44 @@ class MenuItemHelper
     }
 
     /**
+     * Get the text of a header, or null when the item is not a header. A header
+     * is a string, `'header' => 'Text'` or `'header' => true` with a text.
+     */
+    public static function headerText(mixed $item): ?string
+    {
+        if (is_string($item)) {
+            return $item ?: null;
+        }
+
+        if (empty($item['header'])) {
+            return null;
+        }
+
+        return is_string($item['header']) ? $item['header'] : ($item['text'] ?? null);
+    }
+
+    /**
+     * Remove the headers that have no link or submenu below them.
+     */
+    public static function withoutEmptyHeaders(array $items): array
+    {
+        $kept = [];
+        $hasItemBelow = false;
+
+        foreach (array_reverse($items) as $item) {
+            $isHeader = self::headerText($item) !== null;
+
+            if (! $isHeader || $hasItemBelow) {
+                array_unshift($kept, $item);
+            }
+
+            $hasItemBelow = ! $isHeader && ($hasItemBelow || self::isLink($item) || self::isSubmenu($item));
+        }
+
+        return $kept;
+    }
+
+    /**
      * Check if a menu item is a link.
      *
      * @param  mixed  $item

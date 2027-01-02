@@ -29,7 +29,7 @@
 
         <div class="collapse navbar-collapse" id="sidebar-menu">
             <ul class="navbar-nav pt-lg-3">
-                @each('tablar::partials.navbar.dropdown-item',$tablar->menu('sidebar'), 'item')
+                @each('tablar::partials.navbar.dropdown-item',TakiElias\Tablar\Helpers\MenuItemHelper::withoutEmptyHeaders($tablar->menu('sidebar')), 'item')
             </ul>
         </div>
     </div>
