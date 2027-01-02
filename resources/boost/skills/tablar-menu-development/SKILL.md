@@ -109,34 +109,30 @@ Headers are not clickable and have no `href`.
 ### 5. Route with parameters
 
 ```php
-['text' => 'Edit User', 'route' => ['users.edit', ['user' => auth()->id()]]],
+['text' => 'Privacy', 'route' => ['pages.show', ['page' => 'privacy']]],
 ```
 
-`HrefFilter` unpacks the array as `[$name, $params]` and calls `route($name, $params)`.
+`HrefFilter` unpacks the array as `[$name, $params]` and calls `route($name, $params)`. Don't call `auth()` in `config/tablar.php`, it stops the app. For links that depend on the user, use recipe 6.
 
-### 6. Dynamic menu (runtime override)
+### 6. Dynamic menu (database or current user)
 
-In `App\Providers\AppServiceProvider::boot()`:
+In `App\Providers\AppServiceProvider::boot()`, listen for `TakiElias\Tablar\Events\BuildingMenu`. It fires when the menu is rendered, so the user is known:
 
 ```php
-public function boot(): void
-{
-    config(['tablar.menu' => $this->buildMenu()]);
-}
+Event::listen(function (BuildingMenu $event) {
+    $event->menu->add(...MenuItem::orderBy('position')->get()->map(fn ($m) => [
+        'text' => $m->name, 'route' => $m->route, 'icon' => $m->icon,
+    ]));
 
-protected function buildMenu(): array
-{
-    return Cache::remember('tablar.menu.'.auth()->id(), 60, function () {
-        $base = config('tablar.menu', []);
-        $extra = MenuItem::orderBy('position')->get()->map(fn ($m) => [
-            'text' => $m->name, 'route' => $m->route, 'icon' => $m->icon,
-        ])->all();
-        return array_merge($base, $extra);
-    });
-}
+    if (auth()->check()) {
+        $event->menu->add(['text' => 'Edit User', 'route' => ['users.edit', ['user' => auth()->id()]]]);
+    }
+});
 ```
 
-Filter pipeline still runs over the merged config — gate/href/active filters all apply to dynamic items.
+Don't set `config('tablar.menu')` in `boot()`: the user is not known there yet, and `config:cache` saves the items so they show twice.
+
+The items come after the ones in the config, and the gate/href/active filters apply to them too.
 
 ## Special widget items
 
